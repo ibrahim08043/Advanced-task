@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, CheckCheck, Trash2, Send, Users, BarChart3, AlertCircle, Check, Info, AlertTriangle, MessageSquare } from "lucide-react";
+import { Bell, CheckCheck, Trash2, Send, Users, BarChart3, AlertCircle, Check, Info, AlertTriangle, MessageSquare, MailOpen, Mail } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useGetNotificationStats, useTriggerNotification, getListNotificationsQueryKey, getGetNotificationStatsQueryKey } from "@workspace/api-client-react";
 import { useNotifications } from "@/context/NotificationContext";
@@ -22,7 +22,7 @@ const STATUS_CONFIG = {
   disconnected: { color: "bg-red-500", label: "Disconnected", labelColor: "text-red-600 dark:text-red-400" },
 };
 
-function NotificationItem({ n }: { n: WsNotification }) {
+function NotificationItem({ n, onToggleRead }: { n: WsNotification; onToggleRead: (id: string) => void }) {
   const cfg = TYPE_CONFIG[n.type] ?? TYPE_CONFIG.info;
   const Icon = cfg.icon;
   return (
@@ -32,7 +32,7 @@ function NotificationItem({ n }: { n: WsNotification }) {
       animate={{ opacity: 1, x: 0, height: "auto" }}
       exit={{ opacity: 0, x: 16, height: 0 }}
       transition={{ duration: 0.25 }}
-      className={`flex gap-3 p-4 border-b border-border last:border-0 ${!n.read ? "bg-primary/5" : ""}`}
+      className={`flex gap-3 p-4 border-b border-border last:border-0 group transition-colors ${!n.read ? "bg-primary/5" : ""}`}
     >
       <div className={`flex-shrink-0 p-2 rounded-lg ${cfg.bg}`}>
         <Icon className={`w-4 h-4 ${cfg.color}`} />
@@ -52,13 +52,20 @@ function NotificationItem({ n }: { n: WsNotification }) {
           </span>
         </div>
       </div>
+      <button
+        onClick={() => onToggleRead(n.id)}
+        title={n.read ? "Mark as unread" : "Mark as read"}
+        className="flex-shrink-0 self-center p-1.5 rounded-md opacity-0 group-hover:opacity-100 hover:bg-muted transition-all text-muted-foreground hover:text-foreground"
+      >
+        {n.read ? <Mail className="w-3.5 h-3.5" /> : <MailOpen className="w-3.5 h-3.5" />}
+      </button>
     </motion.div>
   );
 }
 
 export function Live() {
   const queryClient = useQueryClient();
-  const { notifications, unreadCount, connectionStatus, markAllRead, clearAll } = useNotifications();
+  const { notifications, unreadCount, connectionStatus, markAllRead, clearAll, toggleRead } = useNotifications();
   const { data: serverStats } = useGetNotificationStats({ query: { queryKey: getGetNotificationStatsQueryKey(), refetchInterval: 5000 } });
 
   // Derive stats from local notifications so they update immediately on mark-read / clear
@@ -187,7 +194,7 @@ export function Live() {
                     <p className="text-sm">No notifications yet — they will appear here live</p>
                   </motion.div>
                 ) : (
-                  notifications.map((n) => <NotificationItem key={n.id} n={n} />)
+                  notifications.map((n) => <NotificationItem key={n.id} n={n} onToggleRead={toggleRead} />)
                 )}
               </AnimatePresence>
             </div>

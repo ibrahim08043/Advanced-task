@@ -9,6 +9,7 @@ interface NotificationContextType {
   connectionStatus: WsStatus;
   markAllRead: () => void;
   clearAll: () => void;
+  toggleRead: (id: string) => void;
 }
 
 const NotificationContext = createContext<NotificationContextType | null>(null);
@@ -75,10 +76,16 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setNotifications([]);
   }, []);
 
+  const toggleRead = useCallback((id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n))
+    );
+  }, []);
+
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <NotificationContext.Provider value={{ notifications, unreadCount, connectionStatus, markAllRead, clearAll }}>
+    <NotificationContext.Provider value={{ notifications, unreadCount, connectionStatus, markAllRead, clearAll, toggleRead }}>
       {children}
     </NotificationContext.Provider>
   );
