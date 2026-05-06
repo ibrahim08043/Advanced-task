@@ -8,3 +8,49 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type NotificationType =
+  (typeof NotificationType)[keyof typeof NotificationType];
+
+export const NotificationType = {
+  message: "message",
+  alert: "alert",
+  info: "info",
+  success: "success",
+  warning: "warning",
+} as const;
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  timestamp: string;
+  read: boolean;
+}
+
+export type TriggerNotificationBodyType =
+  (typeof TriggerNotificationBodyType)[keyof typeof TriggerNotificationBodyType];
+
+export const TriggerNotificationBodyType = {
+  message: "message",
+  alert: "alert",
+  info: "info",
+  success: "success",
+  warning: "warning",
+} as const;
+
+export interface TriggerNotificationBody {
+  type: TriggerNotificationBodyType;
+  title: string;
+  body: string;
+}
+
+export type NotificationStatsByType = { [key: string]: number };
+
+export interface NotificationStats {
+  total: number;
+  unread: number;
+  byType: NotificationStatsByType;
+  connectedClients: number;
+}

@@ -14,3 +14,40 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Returns the most recent notifications (last 50)
+ * @summary List recent notifications
+ */
+export const ListNotificationsResponseItem = zod.object({
+  id: zod.string(),
+  type: zod.enum(["message", "alert", "info", "success", "warning"]),
+  title: zod.string(),
+  body: zod.string(),
+  timestamp: zod.coerce.date(),
+  read: zod.boolean(),
+});
+export const ListNotificationsResponse = zod.array(
+  ListNotificationsResponseItem,
+);
+
+/**
+ * Broadcasts a notification to all connected WebSocket clients
+ * @summary Trigger a manual notification
+ */
+export const TriggerNotificationBody = zod.object({
+  type: zod.enum(["message", "alert", "info", "success", "warning"]),
+  title: zod.string(),
+  body: zod.string(),
+});
+
+/**
+ * Returns counts of notifications by type and connected clients
+ * @summary Get notification statistics
+ */
+export const GetNotificationStatsResponse = zod.object({
+  total: zod.number(),
+  unread: zod.number(),
+  byType: zod.record(zod.string(), zod.number()),
+  connectedClients: zod.number(),
+});

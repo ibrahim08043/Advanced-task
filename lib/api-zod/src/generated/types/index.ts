@@ -7,3 +7,9 @@
  */
 
 export * from "./healthStatus";
+export * from "./notification";
+export * from "./notificationStats";
+export * from "./notificationStatsByType";
+export * from "./notificationType";
+export * from "./triggerNotificationBody";
+export * from "./triggerNotificationBodyType";
