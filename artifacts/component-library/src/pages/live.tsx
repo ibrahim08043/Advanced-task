@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck, Trash2, Send, Users, BarChart3, AlertCircle, Check, Info, AlertTriangle, MessageSquare } from "lucide-react";
@@ -59,7 +59,22 @@ function NotificationItem({ n }: { n: WsNotification }) {
 export function Live() {
   const queryClient = useQueryClient();
   const { notifications, unreadCount, connectionStatus, markAllRead, clearAll } = useNotifications();
-  const { data: stats } = useGetNotificationStats({ query: { queryKey: getGetNotificationStatsQueryKey(), refetchInterval: 5000 } });
+  const { data: serverStats } = useGetNotificationStats({ query: { queryKey: getGetNotificationStatsQueryKey(), refetchInterval: 5000 } });
+
+  // Derive stats from local notifications so they update immediately on mark-read / clear
+  const localStats = useMemo(() => {
+    const byType: Record<string, number> = {};
+    for (const n of notifications) {
+      byType[n.type] = (byType[n.type] ?? 0) + 1;
+    }
+    return {
+      total: notifications.length,
+      unread: unreadCount,
+      byType,
+      connectedClients: serverStats?.connectedClients ?? 0,
+    };
+  }, [notifications, unreadCount, serverStats?.connectedClients]);
+
   const triggerMutation = useTriggerNotification({
     mutation: {
       onSuccess: () => {
@@ -103,30 +118,28 @@ export function Live() {
         </p>
       </motion.div>
 
-      {/* Stats */}
-      {stats && (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4"
-        >
-          {[
-            { label: "Total", value: stats.total, icon: Bell },
-            { label: "Unread", value: stats.unread, icon: BarChart3 },
-            { label: "Connected", value: stats.connectedClients, icon: Users },
-            { label: "Types", value: Object.keys(stats.byType).length, icon: AlertCircle },
-          ].map(({ label, value, icon: Icon }) => (
-            <div key={label} className="border border-border rounded-xl bg-card p-4">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <Icon className="w-3.5 h-3.5" />
-                <span className="text-xs">{label}</span>
-              </div>
-              <div className="text-2xl font-bold">{value}</div>
+      {/* Stats — derived from local state so they update instantly */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4"
+      >
+        {[
+          { label: "Total", value: localStats.total, icon: Bell },
+          { label: "Unread", value: localStats.unread, icon: BarChart3 },
+          { label: "Connected", value: localStats.connectedClients, icon: Users },
+          { label: "Types", value: Object.keys(localStats.byType).length, icon: AlertCircle },
+        ].map(({ label, value, icon: Icon }) => (
+          <div key={label} className="border border-border rounded-xl bg-card p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <Icon className="w-3.5 h-3.5" />
+              <span className="text-xs">{label}</span>
             </div>
-          ))}
-        </motion.div>
-      )}
+            <div className="text-2xl font-bold">{value}</div>
+          </div>
+        ))}
+      </motion.div>
 
       <div className="mt-8 grid lg:grid-cols-3 gap-6">
         {/* Notification Feed */}
