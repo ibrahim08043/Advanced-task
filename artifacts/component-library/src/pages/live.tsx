@@ -68,15 +68,20 @@ export function Live() {
   const { notifications, unreadCount, connectionStatus, markAllRead, clearAll, toggleRead } = useNotifications();
   const { data: serverStats } = useGetNotificationStats({ query: { queryKey: getGetNotificationStatsQueryKey(), refetchInterval: 5000 } });
 
+  const CAP = 50;
+
   // Derive stats from local notifications so they update immediately on mark-read / clear
   const localStats = useMemo(() => {
     const byType: Record<string, number> = {};
     for (const n of notifications) {
       byType[n.type] = (byType[n.type] ?? 0) + 1;
     }
+    const total = notifications.length;
     return {
-      total: notifications.length,
+      total,
+      totalLabel: total >= CAP ? `${CAP}+` : String(total),
       unread: unreadCount,
+      unreadLabel: unreadCount >= CAP ? `${CAP}+` : String(unreadCount),
       byType,
       connectedClients: serverStats?.connectedClients ?? 0,
     };
@@ -133,17 +138,17 @@ export function Live() {
         className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4"
       >
         {[
-          { label: "Total", value: localStats.total, icon: Bell },
-          { label: "Unread", value: localStats.unread, icon: BarChart3 },
-          { label: "Connected", value: localStats.connectedClients, icon: Users },
-          { label: "Types", value: Object.keys(localStats.byType).length, icon: AlertCircle },
-        ].map(({ label, value, icon: Icon }) => (
+          { label: "Total", display: localStats.totalLabel, icon: Bell },
+          { label: "Unread", display: localStats.unreadLabel, icon: BarChart3 },
+          { label: "Connected", display: String(localStats.connectedClients), icon: Users },
+          { label: "Types", display: String(Object.keys(localStats.byType).length), icon: AlertCircle },
+        ].map(({ label, display, icon: Icon }) => (
           <div key={label} className="border border-border rounded-xl bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Icon className="w-3.5 h-3.5" />
               <span className="text-xs">{label}</span>
             </div>
-            <div className="text-2xl font-bold">{value}</div>
+            <div className="text-2xl font-bold">{display}</div>
           </div>
         ))}
       </motion.div>
@@ -158,7 +163,7 @@ export function Live() {
                 <span className="font-medium text-sm">Live Feed</span>
                 {unreadCount > 0 && (
                   <span className="px-1.5 py-0.5 bg-primary text-primary-foreground rounded-full text-xs font-bold">
-                    {unreadCount}
+                    {localStats.unreadLabel}
                   </span>
                 )}
               </div>
